@@ -46,7 +46,9 @@ form button:active{transform:scale(.93)}
 const S=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 // isi awal, hanya dipakai saat pertama kali dibuka (belum ada data tersimpan)
 const SEED=["warnain merah kuning di list order","utang jupe iswan 5 rcg, utang rahmat 5 rcg","cetak spanduk untuk toko2 di mks","project matcha di titik keramaian gorontalo","project matcha tiitk keramaian makassar","ke bca urus rekening","buat guideline","urus pum gantung","bahas program insentif dengan cece","cek2 reminder thermux","cek penetrasi polos to RKA","meeting bsp bahas toko2 yang dicancel","pbd display wow bsp makassar","dekap","rejap"];
-let todos=S('todos')??SEED, chat=S('chat')||[];
+let todos=S('todos')||[], chat=S('chat')||[];
+// HP yang sudah pernah dibuka dengan daftar kosong tetap dapat isi awal satu kali
+if(!S('seeded')){if(!todos.length)todos=SEED.slice();try{localStorage.setItem('seeded','1');localStorage.setItem('todos',JSON.stringify(todos))}catch{}}
 const log=document.getElementById('log'),inp=document.getElementById('i');
 const save=()=>{try{localStorage.setItem('todos',JSON.stringify(todos));localStorage.setItem('chat',JSON.stringify(chat.slice(-200)))}catch{}};
 const hm=t=>t?new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':'):'';
