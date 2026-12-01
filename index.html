@@ -42,6 +42,7 @@ form button:active{transform:scale(.93)}
 <div id="log"></div>
 <div id="chips"><button type="button" data-q="rekap">📋 Rekap</button></div>
 <form id="f"><textarea id="i" rows="1" placeholder="Tulis tugas…" autocomplete="off"></textarea><button aria-label="Kirim">➤</button></form>
+<script src="firebase-config.js"></script>
 <script>
 const S=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 // isi awal, hanya dipakai saat pertama kali dibuka (belum ada data tersimpan)
@@ -50,7 +51,8 @@ let todos=S('todos')||[], chat=S('chat')||[];
 // HP yang sudah pernah dibuka dengan daftar kosong tetap dapat isi awal satu kali
 if(!S('seeded')){if(!todos.length)todos=SEED.slice();try{localStorage.setItem('seeded','1');localStorage.setItem('todos',JSON.stringify(todos))}catch{}}
 const log=document.getElementById('log'),inp=document.getElementById('i');
-const save=()=>{try{localStorage.setItem('todos',JSON.stringify(todos));localStorage.setItem('chat',JSON.stringify(chat.slice(-200)))}catch{}};
+let sync=null; // diisi saat Firestore siap
+const save=()=>{sync&&sync(todos);try{localStorage.setItem('todos',JSON.stringify(todos));localStorage.setItem('chat',JSON.stringify(chat.slice(-200)))}catch{}};
 const hm=t=>t?new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':'):'';
 const show=({text,me,t})=>{
   log.querySelector('.empty')?.remove();
@@ -95,6 +97,26 @@ inp.oninput=fit;
 // di komputer Enter = kirim, Shift+Enter = baris baru; di HP Enter = baris baru
 inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();document.getElementById('f').requestSubmit()}};
 document.getElementById('chips').onclick=e=>{const q=e.target.dataset.q;if(q)handle(q)};
+// Firestore: satu dokumen per daftar. Kunci acak di URL (#kunci) = "kata sandi"; tanpa FB, app jalan lokal saja.
+(async()=>{
+  if(!window.FB)return;
+  try{
+    const V='https://www.gstatic.com/firebasejs/10.12.2/';
+    const {initializeApp}=await import(V+'firebase-app.js');
+    const {getFirestore,doc,onSnapshot,setDoc}=await import(V+'firebase-firestore.js');
+    let key=location.hash.slice(1)||localStorage.getItem('key');
+    if(!key)key=crypto.randomUUID()+crypto.randomUUID();
+    localStorage.setItem('key',key);history.replaceState(null,'','#'+key);
+    const ref=doc(getFirestore(initializeApp(window.FB)),'lists',key);
+    onSnapshot(ref,s=>{
+      if(s.metadata.hasPendingWrites)return;
+      if(s.exists()){todos=s.data().todos||[];save2()}
+      else if(todos.length)setDoc(ref,{todos}); // daftar baru: unggah isi lokal
+    });
+    sync=a=>setDoc(ref,{todos:a}); // shortcut: timpa seluruh daftar, yang terakhir menang
+  }catch(e){console.warn('Firestore mati, mode lokal',e)}
+})();
+const save2=()=>{try{localStorage.setItem('todos',JSON.stringify(todos))}catch{}};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
