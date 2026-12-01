@@ -2,40 +2,67 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#075e54">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2b26">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <title>To-Do Chat</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;height:100dvh;display:flex;flex-direction:column;font:15px system-ui,sans-serif;background:#efeae2}
-header{background:#075e54;color:#fff;padding:12px 16px;font-weight:600}
-#log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
-.m{max-width:85%;padding:8px 10px;border-radius:8px;white-space:pre-wrap;word-break:break-word;background:#fff}
-.me{align-self:flex-end;background:#d9fdd3}
-form{display:flex;gap:8px;padding:8px;background:#f0f2f5}
-input{flex:1;padding:10px 14px;border:0;border-radius:20px;font:inherit}
-button{border:0;border-radius:50%;width:42px;background:#075e54;color:#fff;font-size:18px}
+:root{--bg:#f4f1ea;--bar:#0b2b26;--bar-fg:#fff;--me:#cdeccf;--bot:#fff;--fg:#1c2b27;--mute:#7a8a85;--acc:#235347;--chip:#fff;--field:#fff;--line:#e3ded2}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1614;--bar:#051f20;--me:#1e4a3c;--bot:#1a2724;--fg:#e8efec;--mute:#8fa39d;--acc:#8eb69b;--chip:#1a2724;--field:#1a2724;--line:#25352f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--bar);color:var(--bar-fg);padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:12px}
+.av{width:38px;height:38px;border-radius:50%;background:#8eb69b;color:#051f20;display:grid;place-items:center;font-size:20px}
+header b{display:block;font-size:17px}
+header small{opacity:.7;font-size:12px}
+#log{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px;scroll-behavior:smooth}
+.m{max-width:84%;padding:8px 12px 6px;border-radius:14px;white-space:pre-wrap;word-break:break-word;background:var(--bot);border-top-left-radius:4px;box-shadow:0 1px 1px rgba(0,0,0,.08);animation:in .18s ease-out}
+.me{align-self:flex-end;background:var(--me);border-top-left-radius:14px;border-top-right-radius:4px}
+.m time{display:block;text-align:right;font-size:11px;color:var(--mute);margin-top:2px}
+.rk{border-left:4px solid var(--acc)}
+.rk .h{font-weight:700;color:var(--acc);display:block;margin-bottom:6px}
+.empty{margin:auto;text-align:center;color:var(--mute);max-width:260px}
+.empty b{display:block;font-size:18px;color:var(--fg);margin-bottom:6px}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+#chips{display:flex;gap:8px;padding:6px 12px 0;overflow-x:auto}
+#chips button{flex:none;border:1px solid var(--line);background:var(--chip);color:var(--acc);border-radius:16px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600}
+form{display:flex;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));align-items:center}
+input{flex:1;min-width:0;padding:12px 16px;border:1px solid var(--line);border-radius:24px;font:inherit;background:var(--field);color:var(--fg);outline:none}
+input:focus{border-color:var(--acc)}
+form button{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:var(--acc);color:var(--bar);font-size:20px;display:grid;place-items:center}
+@media(prefers-color-scheme:light){form button{color:#fff}}
+form button:active{transform:scale(.93)}
+@media(min-width:700px){body{max-width:560px;margin:0 auto;border-inline:1px solid var(--line)}}
 </style>
 </head>
 <body>
-<header>📋 To-Do Chat</header>
+<header><div class="av">✓</div><div><b>To-Do Chat</b><small>ketik tugas · rekap · 1,2 = selesai</small></div></header>
 <div id="log"></div>
-<form id="f"><input id="i" placeholder="Ketik tugas, atau: rekap" autocomplete="off"><button>➤</button></form>
+<div id="chips"><button type="button" data-q="rekap">📋 Rekap</button></div>
+<form id="f"><input id="i" placeholder="Tulis tugas…" autocomplete="off" enterkeyhint="send"><button aria-label="Kirim">➤</button></form>
 <script>
 const S=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
-let todos=S('todos')||[], chat=S('chat')||[];
+// isi awal, hanya dipakai saat pertama kali dibuka (belum ada data tersimpan)
+const SEED=["warnain merah kuning di list order","utang jupe iswan 5 rcg, utang rahmat 5 rcg","cetak spanduk untuk toko2 di mks","project matcha di titik keramaian gorontalo","project matcha tiitk keramaian makassar","ke bca urus rekening","buat guideline","urus pum gantung","bahas program insentif dengan cece","cek2 reminder thermux","cek penetrasi polos to RKA","meeting bsp bahas toko2 yang dicancel","pbd display wow bsp makassar","dekap","rejap"];
+let todos=S('todos')??SEED, chat=S('chat')||[];
 const log=document.getElementById('log'),inp=document.getElementById('i');
 const save=()=>{try{localStorage.setItem('todos',JSON.stringify(todos));localStorage.setItem('chat',JSON.stringify(chat.slice(-200)))}catch{}};
-const show=(text,me)=>{const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=text;log.append(d);log.scrollTop=log.scrollHeight};
-const say=(text,me)=>{chat.push({text,me});show(text,me)};
+const hm=t=>t?new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':'):'';
+const show=({text,me,t})=>{
+  log.querySelector('.empty')?.remove();
+  const d=document.createElement('div');d.className='m'+(me?' me':'');
+  const rk=text.startsWith('🤖📋');
+  if(rk){d.classList.add('rk');const h=document.createElement('span');h.className='h';h.textContent='📋 REKAP TO-DO LIST';d.append(h);d.append(text.split('\n').slice(2).join('\n'))}
+  else d.append(text);
+  const tm=document.createElement('time');tm.textContent=hm(t);d.append(tm);
+  log.append(d);log.scrollTop=log.scrollHeight};
+const say=(text,me)=>{const m={text,me,t:Date.now()};chat.push(m);show(m)};
 const rekap=()=>todos.length?'🤖📋 REKAP TO-DO LIST\n\n'+todos.map((t,i)=>`${i+1}. ${t}`).join('\n'):'Tidak ada tugas. Semua beres 🎉';
-chat.forEach(c=>show(c.text,c.me));
-document.getElementById('f').onsubmit=e=>{
-  e.preventDefault();
-  const v=inp.value.trim();inp.value='';
-  if(!v)return;
+if(chat.length)chat.forEach(show);
+else log.innerHTML='<div class="empty"><b>Catat apa saja</b>Ketik tugas lalu kirim. Ketik <i>rekap</i> untuk melihat daftar, lalu <i>1,2</i> untuk menandai selesai.</div>';
+const handle=v=>{
   say(v,true);
   if(/^rekap$/i.test(v)) say(rekap());
   else if(/^[\d\s,.]+$/.test(v)){ // angka saja = tandai selesai
@@ -47,6 +74,12 @@ document.getElementById('f').onsubmit=e=>{
   }else{todos.push(v);say(`➕ Masuk daftar (${todos.length}).`)}
   save();
 };
+document.getElementById('f').onsubmit=e=>{
+  e.preventDefault();
+  const v=inp.value.trim();inp.value='';
+  if(v)handle(v);
+};
+document.getElementById('chips').onclick=e=>{const q=e.target.dataset.q;if(q)handle(q)};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
