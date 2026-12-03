@@ -46,7 +46,7 @@ form button:active{transform:scale(.93)}
 <header><div class="av">✓</div><div><b>To-Do Chat</b><small>ketik tugas · rekap · 1,2 = selesai</small></div><button id="tg" type="button" aria-pressed="false" title="Keuangan Makassar">💰 Makassar</button></header>
 <div id="log"></div>
 <iframe id="mks" title="Keuangan Trip Makassar" allow="geolocation"></iframe>
-<div id="chips"><button type="button" data-q="rekap">📋 Rekap</button></div>
+<div id="chips"><button type="button" data-q="rekap">📋 Rekap</button><button type="button" data-q="tautan">🔗 Tautan sinkron</button></div>
 <form id="f"><textarea id="i" rows="1" placeholder="Tulis tugas…" autocomplete="off"></textarea><button aria-label="Kirim">➤</button></form>
 <script src="firebase-config.js"></script>
 <script>
@@ -72,6 +72,10 @@ const say=(text,me)=>{const m={text,me,t:Date.now()};chat.push(m);show(m)};
 const rekap=()=>todos.length?'🤖📋 REKAP TO-DO LIST\n\n'+todos.map((t,i)=>`${i+1}. ${t}`).join('\n'):'Tidak ada tugas. Semua beres 🎉';
 if(chat.length)chat.forEach(show);
 else log.innerHTML='<div class="empty"><b>Catat apa saja</b>Ketik tugas lalu kirim. Ketik <i>rekap</i> untuk melihat daftar, lalu <i>1,2</i> untuk menandai selesai.</div>';
+const tautan=()=>{const k=location.hash.slice(1)||S('key');
+  if(!window.FB) return 'Sinkron online belum aktif di aplikasi ini (hanya tersimpan di perangkat ini).';
+  if(!k) return 'Kunci sinkron belum siap, coba lagi sebentar.';
+  return '🔗 Tautan daftar ini:\n'+location.origin+location.pathname+'#'+k+'\n\nBuka tautan ini di HP/komputer lain agar daftarnya sama. Di aplikasi yang sudah terpasang: ketik\nsinkron '+k+'\nJangan dibagikan ke orang lain (siapa pun yang punya tautan bisa mengubah daftar).'};
 const clean=l=>l.replace(/^\s*\d+[.)]\s+/,'').trim(); // buang nomor "1. " di depan
 const handle=v=>{
   const lines=v.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!/REKAP TO-DO LIST/i.test(l));
@@ -84,6 +88,11 @@ const handle=v=>{
   v=lines[0]?clean(lines[0])||lines[0]:v;
   say(v,true);
   if(/^rekap$/i.test(v)) say(rekap());
+  else if(/^tautan$/i.test(v)) say(tautan());
+  else if(/^sinkron\s+\S+/i.test(v)){ // "sinkron <tautan atau kunci>" = pakai daftar yang sama dengan perangkat lain
+    const k=v.replace(/^sinkron\s+/i,'').split('#').pop().trim();
+    if(k.length<20) say('Kunci tidak valid. Salin seluruh tautan dari perangkat lain (ketik tautan di sana).');
+    else{say('🔄 Menyambungkan ke daftar itu…');try{localStorage.setItem('key',k)}catch{}setTimeout(()=>{location.hash=k;location.reload()},400)}}
   else if(/^[\d\s,.]+$/.test(v)){ // angka saja = tandai selesai
     const nums=[...new Set(v.match(/\d+/g).map(Number))];
     const ok=nums.filter(n=>n>=1&&n<=todos.length);
